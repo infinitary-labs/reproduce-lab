@@ -33,9 +33,11 @@ on:
 permissions:
   contents: read
 
-# The ledger, the results and a pause all assume one run at a time.
+# The ledger, the results and a pause all assume one run on bugs at a time. GitHub keeps one waiting
+# start for each group and drops the older, so each mode has its own, and so has a timer start while
+# the timer is off: it does nothing, and must not drop a start by hand.
 concurrency:
-  group: reproduce
+  group: reproduce-${{ github.event_name == 'schedule' && vars.TIMER != 'on' && github.run_id || inputs.mode || 'bugs' }}
   cancel-in-progress: false
 
 jobs:
@@ -126,6 +128,9 @@ jobs:
     permissions:
       actions: write
     uses: ./.github/workflows/reproduce-one.yml
+    # The sign-in is a secret of the environment the agent's job names, which a caller cannot read and
+    # so cannot pass by name.
+    secrets: inherit
     with:
       id: ${{ matrix.bug.id }}
       tag: ${{ matrix.bug.tag }}
